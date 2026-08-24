@@ -164,5 +164,41 @@ tests/test_retrieval.py::test_cosine_similarity_zero_vector PASSED  [100%]
 ## Notlar
 
 - `foundry-local-sdk` yüklü ve Foundry Local runtime çalışıyor olmalı.
-- İlk çalıştırmada modeller (`qwen3-embedding-0.6b`, `Phi-4-mini-instruct`) Foundry Local tarafından otomatik indirilir.
-- Düşük RAM cihazlarda `config.py` içinde `CHAT_MODEL_ALIAS = "Qwen2.5-0.5b"` olarak değiştirilebilir.
+- İlk çalıştırmada modeller (`qwen3-embedding-0.6b`, `qwen3-8b`) Foundry Local tarafından otomatik indirilir.
+- Düşük RAM cihazlarda `config.py` içinde `CHAT_MODEL_ALIAS = "qwen3-4b"` olarak değiştirilebilir.
+
+---
+
+## 🔄 Güncelleme Geçmişi
+
+### v1.1 — LLM Kalite İyileştirmeleri (24 Ağustos 2026)
+
+#### Model Değişimi
+- **Eski model:** `phi-4-mini` (Phi-4-mini-instruct) → önbellekten silindi, disk alanı geri kazanıldı
+- **Yeni model:** `qwen3-8b` (Qwen3-8B) — Türkçe akıcılığı ve akıl yürütme kapasitesi belirgin biçimde daha yüksek
+
+#### Sistem Promptu (`config.py`)
+- Rolü daha net tanımlayan yeni prompt yazıldı: "deneyimli ders öğretmeni" kimliği
+- **Chain-of-thought** akışı eklendi (önce ana fikirleri bul, sonra mantıksal sırala, sonra sun)
+- Yapılandırılmış yanıt formatı zorunlu kılındı (başlıklar, maddeler)
+- Türkçe dilbilgisi ve samimi ton vurgusu eklendi
+
+#### Chunking Parametreleri (`config.py`)
+| Parametre | Eski Değer | Yeni Değer | Neden |
+|-----------|-----------|-----------|-------|
+| `CHUNK_SIZE` | 700 karakter | **1200 karakter** | Cümle bütünlüğü ve bağlam zenginliği |
+| `CHUNK_OVERLAP` | 50 karakter | **150 karakter** | Chunk sınırlarında kopan fikirleri yakala |
+| `TOP_K` | 4 | **5** | LLM'e daha geniş bağlam ver |
+| `SIMILARITY_THRESHOLD` | 0.25 | **0.20** | Daha az "bulunamadı" yanıtı |
+
+#### Yanıt Üretim Parametreleri (`config.py` + `foundry_client.py`)
+- `TEMPERATURE = 0.5` eklendi (0.1 = robotik → 0.5 = doğal ve akıcı)
+- `MAX_TOKENS = 2048` eklendi (yarıda kesilen uzun yanıtları önler)
+- `ChatClientSettings` ile parametreler Foundry SDK'ya aktarılıyor
+
+#### FastAPI İyileştirmeleri (`main.py`)
+- Deprecated `@app.on_event("startup")` → modern `lifespan` contextmanager'a geçildi
+
+#### SDK API Düzeltmeleri (`foundry_client.py`)
+- `client.embeddings.create()` → `client.generate_embedding(text)` (SDK v1.2.4 uyumu)
+- `client.chat.completions.create()` → `client.complete_chat(messages)` (SDK v1.2.4 uyumu)

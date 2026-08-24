@@ -7,7 +7,7 @@ import logging
 from typing import List
 
 from foundry_local_sdk import FoundryLocalManager, Configuration
-from app.config import EMBEDDING_MODEL_ALIAS, CHAT_MODEL_ALIAS
+from app.config import EMBEDDING_MODEL_ALIAS, CHAT_MODEL_ALIAS, TEMPERATURE, MAX_TOKENS
 
 logger = logging.getLogger(__name__)
 
@@ -103,7 +103,9 @@ class FoundryClient:
     def _chat_sync(self, system_prompt: str, user_message: str) -> str:
         if self._chat_model is None:
             raise RuntimeError("Chat modeli henüz başlatılmadı.")
+        from foundry_local_sdk.openai import ChatClientSettings
         client = self._chat_model.get_chat_client()
+        client.settings = ChatClientSettings(temperature=TEMPERATURE, max_tokens=MAX_TOKENS)
         response = client.complete_chat(
             messages=[
                 {"role": "system", "content": system_prompt},
