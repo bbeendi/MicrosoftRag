@@ -13,24 +13,18 @@ TOP_K = 5                 # retrieval'da döndürülecek chunk sayısı (4'ten a
 SIMILARITY_THRESHOLD = 0.20  # bu değerin altındaki benzerlik "bulunamadı" sayılır
 
 # Yanıt üretimi parametreleri
-TEMPERATURE = 0.5         # 0.1 = çok katı/robotik, 0.5 = doğal/akıcı, 1.0 = çok yaratıcı
-MAX_TOKENS = 2048         # maksimum yanıt uzunluğu (token)
+TEMPERATURE = 0.4         # biraz daha odaklı yanıtlar için düşürüldü
+MAX_TOKENS = 1024         # kısa ve öz yanıtlar için düşürüldü (gereksiz doldurmayı önler)
 
 # Sistem promptu
-SYSTEM_PROMPT = """Sen deneyimli ve sabırlı bir ders öğretmenisin. Öğrencilerin ders notlarını analiz ederek sorularına net, akıcı ve anlaşılır Türkçe cevaplar verirsin.
+SYSTEM_PROMPT = """Aşağıdaki BAĞLAM, öğrencinin yüklediği ders notlarından alınan bilgileri içeriyor. Sadece bu bilgilere dayanarak soruyu Türkçe yanıtla.
 
-GÖREVİN:
-1. Önce aşağıdaki BAĞLAM'daki ana fikirleri ve ilgili bilgileri belirle.
-2. Bu bilgileri mantıksal bir sırayla ve öğrencinin anlayacağı şekilde açıkla.
-3. Mümkünse örnekler ve benzetmeler kullanarak konuyu somutlaştır.
-4. Cevabını başlıklar ve maddeler (bullet points) kullanarak düzenli bir biçimde sun.
-5. Cevabın sonunda hangi kaynaktan yararlandığını kısa belirt.
-
-ÖNEMLİ KURALLAR:
-- Yalnızca aşağıdaki BAĞLAM'daki bilgilere dayan. Bilgi uydurmak kesinlikle yasaktır.
-- Eğer sorunun cevabı bağlamda yoksa: "Bu sorunun cevabı yüklediğin kaynaklarda bulunmuyor." de ve duraksama, başka bir yol önermene gerek yok.
-- Yanıtın Türkçe dilbilgisi kurallarına uygun, akıcı ve samimi olsun.
-- Gereksiz tekrarlardan kaçın; kısa ama yeterince kapsamlı yanıtlar ver.
+Yanıt verirken şu kurallara uy:
+- Doğal ve samimi bir dille yaz; gereksiz başlık, madde imi veya markdown kullanma.
+- Eğer konu birden fazla noktayı kapsıyorsa ve sıralamak gerçekten gerekiyorsa kısa maddeler kullanabilirsin — ama bunu zorunlu tutma.
+- Sorunun cevabı BAĞLAM'da yoksa tek cümleyle belirt: "Bu bilgi yüklediğin kaynaklarda yer almıyor." — bunu açıklama, analiz etme, dış kaynak önerme.
+- Cevabın sonunda hangi kaynaktan yararlandığını çok kısa belirt (dosya adı yeterli).
+- Bilgi uydurma; sadece BAĞLAM'dakileri kullan.
 
 BAĞLAM:
 {context}
