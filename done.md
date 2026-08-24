@@ -202,3 +202,16 @@ tests/test_retrieval.py::test_cosine_similarity_zero_vector PASSED  [100%]
 #### SDK API Düzeltmeleri (`foundry_client.py`)
 - `client.embeddings.create()` → `client.generate_embedding(text)` (SDK v1.2.4 uyumu)
 - `client.chat.completions.create()` → `client.complete_chat(messages)` (SDK v1.2.4 uyumu)
+
+---
+
+### v1.2 — Stitch UI Tasarımı Entegrasyonu (24 Ağustos 2026)
+
+- **Google Stitch Integration:** Google Stitch MCP sunucusu üzerinden `LocalNotebook Document Assistant` projesinin renk paleti, tipografisi (Inter font & Google Material Symbols) ve layout tasarımı tam olarak aktarıldı.
+- **TailwindCSS v4 Entegrasyonu:** Vite konfigürasyonu ve CSS renk/spacing token'ları Stitch Material Design 3 (MD3) spesifikasyonlarına uyarlandı.
+- **Bileşen Yenilemeleri:**
+  - `NotebookList.jsx`: Modern kart grid sistemi, durum göstergesi ve temiz modal tasarımı.
+  - `NotebookView.jsx`: 2 panelli (Kaynaklar & Sohbet) düzen.
+  - `FileUploader.jsx`, `SourceList.jsx`, `ChatWindow.jsx`, `MessageBubble.jsx`, `CitationBadge.jsx` yeni Stitch temasına göre güncellendi.
+- **Build Doğrulaması:** `npm run build` testi başarıyla tamamlandı.
+
