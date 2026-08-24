@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { Send, MessageSquare, Trash2 } from "lucide-react";
 import MessageBubble, { ThinkingBubble } from "./MessageBubble";
 import { chatApi } from "../api/client";
 
@@ -12,9 +11,14 @@ export default function ChatWindow({ notebookId }) {
   // Load history
   useEffect(() => {
     if (!notebookId) return;
-    chatApi.history(notebookId).then((history) => {
-      setMessages(history.map((m) => ({ ...m, sources: tryParseSources(m.sources_json) })));
-    }).catch(() => {});
+    chatApi
+      .history(notebookId)
+      .then((history) => {
+        setMessages(
+          history.map((m) => ({ ...m, sources: tryParseSources(m.sources_json) }))
+        );
+      })
+      .catch(() => {});
   }, [notebookId]);
 
   // Auto-scroll
@@ -24,7 +28,11 @@ export default function ChatWindow({ notebookId }) {
 
   const tryParseSources = (json) => {
     if (!json) return [];
-    try { return JSON.parse(json); } catch { return []; }
+    try {
+      return JSON.parse(json);
+    } catch {
+      return [];
+    }
   };
 
   const handleSend = useCallback(async () => {
@@ -49,7 +57,8 @@ export default function ChatWindow({ notebookId }) {
       const errMsg = {
         id: Date.now() + 1,
         role: "assistant",
-        content: "⚠️ Bir hata oluştu: " + (err.response?.data?.detail || err.message),
+        content:
+          "⚠️ Bir hata oluştu: " + (err.response?.data?.detail || err.message),
         sources: [],
       };
       setMessages((prev) => [...prev, errMsg]);
@@ -66,22 +75,63 @@ export default function ChatWindow({ notebookId }) {
   };
 
   const clearHistory = async () => {
-    if (!confirm("Sohbet geçmişini temizlemek istiyor musun?")) return;
+    if (!confirm("Sohbet geçmişini temizlemek istiyor musunuz?")) return;
     await chatApi.clearHistory(notebookId);
     setMessages([]);
   };
 
   return (
-    <div className="chat-panel">
-      {/* Messages */}
-      <div className="chat-messages">
+    <div className="flex-1 flex flex-col h-full bg-surface">
+      {/* Header / Actions */}
+      <div className="px-6 py-3 border-b border-outline-variant/40 flex justify-between items-center bg-surface-container-lowest">
+        <div className="flex items-center gap-2">
+          <span className="material-symbols-outlined text-primary text-[20px]">
+            chat
+          </span>
+          <span className="font-semibold text-sm text-on-surface">Sohbet Asistanı</span>
+        </div>
+        {messages.length > 0 && (
+          <button
+            onClick={clearHistory}
+            className="text-xs text-on-surface-variant hover:text-error flex items-center gap-1.5 px-2.5 py-1 rounded hover:bg-error-container/20 transition-colors cursor-pointer"
+          >
+            <span className="material-symbols-outlined text-[14px]">delete</span>
+            Geçmişi Temizle
+          </button>
+        )}
+      </div>
+
+      {/* Messages Feed */}
+      <div className="flex-1 overflow-y-auto p-6 space-y-6 custom-scrollbar">
         {messages.length === 0 && !thinking ? (
-          <div className="chat-empty fade-in">
-            <div className="chat-empty-icon">
-              <MessageSquare size={28} />
+          <div className="h-full flex flex-col items-center justify-center text-center p-8 text-on-surface-variant max-w-md mx-auto">
+            <div className="w-16 h-16 rounded-full bg-surface-container-high flex items-center justify-center text-primary mb-4">
+              <span className="material-symbols-outlined text-3xl">forum</span>
             </div>
-            <h3>Soru Sor</h3>
-            <p>Yüklediğin kaynaklarla ilgili herhangi bir şey sorabilirsin.</p>
+            <h3 className="font-bold text-base text-on-surface mb-1">
+              Ders Notlarınız Hakkında Soru Sorun
+            </h3>
+            <p className="text-xs leading-relaxed text-outline mb-6">
+              Yüklediğiniz PDF ve dokümanların içeriğine göre anında yanıt alın. Sayfa ve kaynak referansları otomatik eklenir.
+            </p>
+            <div className="grid grid-cols-1 gap-2 w-full text-left">
+              {[
+                "Bu notlardaki ana konular nelerdir?",
+                "Sınavda çıkabilecek önemli kavramları özetle.",
+                "Son bölümdeki formül ve tanımları açıkla.",
+              ].map((suggestion, idx) => (
+                <button
+                  key={idx}
+                  onClick={() => setInput(suggestion)}
+                  className="p-3 text-xs bg-surface-container-lowest hover:bg-surface-container-low border border-outline-variant/40 rounded-xl text-on-surface hover:text-primary transition-colors cursor-pointer text-left flex items-center justify-between"
+                >
+                  <span>"{suggestion}"</span>
+                  <span className="material-symbols-outlined text-[14px] text-outline">
+                    arrow_forward
+                  </span>
+                </button>
+              ))}
+            </div>
           </div>
         ) : (
           <>
@@ -94,36 +144,24 @@ export default function ChatWindow({ notebookId }) {
         <div ref={bottomRef} />
       </div>
 
-      {/* Input */}
-      <div className="chat-input-area">
-        <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "8px" }}>
-          {messages.length > 0 && (
-            <button
-              className="btn btn-ghost"
-              style={{ padding: "4px 10px", fontSize: "0.75rem", gap: "4px" }}
-              onClick={clearHistory}
-            >
-              <Trash2 size={12} /> Geçmişi Temizle
-            </button>
-          )}
-        </div>
-        <div className="chat-input-form">
+      {/* Input Form */}
+      <div className="p-4 bg-surface-container-lowest border-t border-outline-variant/40">
+        <div className="max-w-4xl mx-auto relative flex items-center bg-surface-container-low border border-outline-variant/60 rounded-xl focus-within:ring-2 focus-within:ring-primary focus-within:border-transparent transition-all">
           <textarea
-            className="chat-textarea"
-            placeholder="Yüklediğin kaynaklarla ilgili soru sor… (Enter ile gönder)"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
+            placeholder="Ders notlarınızla ilgili bir soru yazın... (Enter ile gönder)"
             rows={1}
             disabled={thinking}
+            className="w-full pl-4 pr-12 py-3 bg-transparent text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none resize-none max-h-32 min-h-[44px]"
           />
           <button
-            className="chat-send-btn"
             onClick={handleSend}
             disabled={!input.trim() || thinking}
-            title="Gönder"
+            className="absolute right-2 p-2 bg-primary text-on-primary rounded-lg hover:bg-primary-container disabled:opacity-40 transition-colors cursor-pointer flex items-center justify-center shrink-0"
           >
-            {thinking ? <div className="spinner" style={{ width: 18, height: 18 }} /> : <Send size={18} />}
+            <span className="material-symbols-outlined text-[18px]">send</span>
           </button>
         </div>
       </div>

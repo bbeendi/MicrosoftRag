@@ -1,51 +1,71 @@
-import { FileText, Trash2, CheckCircle2, Clock, AlertCircle } from "lucide-react";
 import { documentsApi } from "../api/client";
-
-const STATUS_MAP = {
-  processing: { label: "İşleniyor", icon: <Clock size={11} />, cls: "status-processing" },
-  ready: { label: "Hazır", icon: <CheckCircle2 size={11} />, cls: "status-ready" },
-  error: { label: "Hata", icon: <AlertCircle size={11} />, cls: "status-error" },
-};
 
 export default function SourceList({ documents, onDeleted }) {
   const handleDelete = async (e, docId) => {
     e.stopPropagation();
-    if (!confirm("Bu kaynağı silmek istiyor musun?")) return;
+    if (!confirm("Bu kaynağı silmek istediğinize emin misiniz?")) return;
     await documentsApi.delete(docId);
     onDeleted?.();
   };
 
   if (!documents?.length) {
     return (
-      <div style={{ padding: "20px", textAlign: "center", color: "var(--text-muted)", fontSize: "0.82rem" }}>
-        Henüz kaynak eklenmedi.
+      <div className="p-8 text-center text-on-surface-variant flex flex-col items-center gap-2">
+        <span className="material-symbols-outlined text-4xl text-outline-variant">
+          folder_open
+        </span>
+        <p className="text-xs font-medium">Henüz doküman eklenmedi.</p>
+        <p className="text-[11px] text-outline">Yukarıdaki alandan PDF veya TXT dosyası sürükleyip bırakabilirsiniz.</p>
       </div>
     );
   }
 
   return (
-    <div className="source-list">
+    <div className="space-y-2 p-4 custom-scrollbar overflow-y-auto">
       {documents.map((doc) => {
-        const st = STATUS_MAP[doc.status] || STATUS_MAP.processing;
+        const isReady = doc.status === "ready";
+        const isProcessing = doc.status === "processing";
+
         return (
-          <div key={doc.id} className="source-item">
-            <div className="source-item-icon">
-              <FileText size={16} />
-            </div>
-            <div className="source-item-info">
-              <div className="source-item-name" title={doc.filename}>
-                {doc.filename}
+          <div
+            key={doc.id}
+            className="group flex items-center justify-between p-3 rounded-lg bg-surface-container-low hover:bg-surface-container-high border border-outline-variant/40 transition-colors"
+          >
+            <div className="flex items-center gap-3 min-w-0 pr-2">
+              <div className="w-8 h-8 rounded bg-surface-container-highest flex items-center justify-center text-primary shrink-0">
+                <span className="material-symbols-outlined text-[18px]">
+                  description
+                </span>
               </div>
-              <span className={`status-badge ${st.cls}`}>
-                {st.icon} {st.label}
-              </span>
+              <div className="min-w-0">
+                <p className="text-xs font-medium text-on-surface truncate" title={doc.filename}>
+                  {doc.filename}
+                </p>
+                <div className="flex items-center gap-1.5 mt-0.5">
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      isReady
+                        ? "bg-emerald-500"
+                        : isProcessing
+                        ? "bg-amber-500 animate-pulse"
+                        : "bg-rose-500"
+                    }`}
+                  />
+                  <span className="text-[11px] text-on-surface-variant font-medium">
+                    {isReady ? "Hazır" : isProcessing ? "İşleniyor..." : "Hata"}
+                  </span>
+                </div>
+              </div>
             </div>
+
             <button
-              className="source-item-delete"
               onClick={(e) => handleDelete(e, doc.id)}
               title="Sil"
+              className="opacity-0 group-hover:opacity-100 p-1.5 text-on-surface-variant hover:text-error hover:bg-error-container/30 rounded transition-all cursor-pointer"
             >
-              <Trash2 size={14} />
+              <span className="material-symbols-outlined text-[16px]">
+                delete
+              </span>
             </button>
           </div>
         );
