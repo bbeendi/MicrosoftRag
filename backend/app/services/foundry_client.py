@@ -90,10 +90,7 @@ class FoundryClient:
         if self._embedding_model is None:
             raise RuntimeError("Embedding modeli henüz başlatılmadı.")
         client = self._embedding_model.get_embedding_client()
-        response = client.embeddings.create(
-            model=self._embedding_model.id,
-            input=text,
-        )
+        response = client.generate_embedding(text)
         return response.data[0].embedding
 
     # ── Chat ──────────────────────────────────────────────────────
@@ -107,14 +104,11 @@ class FoundryClient:
         if self._chat_model is None:
             raise RuntimeError("Chat modeli henüz başlatılmadı.")
         client = self._chat_model.get_chat_client()
-        response = client.chat.completions.create(
-            model=self._chat_model.id,
+        response = client.complete_chat(
             messages=[
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_message},
             ],
-            max_tokens=1024,
-            temperature=0.2,
         )
         return response.choices[0].message.content
 
