@@ -1,0 +1,10 @@
+fastapi
+uvicorn[standard]
+foundry-local-sdk
+pypdf
+python-docx
+numpy
+python-multipart
+pydantic
+pytest
+httpx
