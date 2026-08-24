@@ -4,6 +4,7 @@ SDK v1.2.4 API'sine göre güncellenmiştir.
 """
 import asyncio
 import logging
+import time
 from typing import List
 
 from foundry_local_sdk import FoundryLocalManager, Configuration
@@ -13,6 +14,10 @@ logger = logging.getLogger(__name__)
 
 # SDK global singleton başlatma durumu
 _manager_initialized = False
+
+# "Operation was cancelled" retry ayarları
+_MAX_RETRIES = 3
+_RETRY_BASE_DELAY = 2.0   # saniye (her denemede 2x artar: 2s, 4s, 8s)
 
 
 def _ensure_manager() -> FoundryLocalManager:
@@ -61,7 +66,11 @@ class FoundryClient:
         if not chat_model.is_cached:
             logger.info(f"Chat modeli indiriliyor: {CHAT_MODEL_ALIAS}")
             chat_model.download()
+        logger.info(f"Chat modeli yükleniyor: {CHAT_MODEL_ALIAS}")
         chat_model.load()
+        # Büyük modeller yüklendikten sonra servis etmeye hazır olmaları için
+        # kısa bir bekleme süresi gerekebilir
+        time.sleep(2.0)
         self._chat_model = chat_model
 
         # Embedding modeli
@@ -89,9 +98,24 @@ class FoundryClient:
     def _embed_sync(self, text: str) -> List[float]:
         if self._embedding_model is None:
             raise RuntimeError("Embedding modeli henüz başlatılmadı.")
-        client = self._embedding_model.get_embedding_client()
-        response = client.generate_embedding(text)
-        return response.data[0].embedding
+        last_exc: Exception | None = None
+        for attempt in range(1, _MAX_RETRIES + 1):
+            try:
+                client = self._embedding_model.get_embedding_client()
+                response = client.generate_embedding(text)
+                return response.data[0].embedding
+            except Exception as exc:
+                last_exc = exc
+                if "cancelled" in str(exc).lower() and attempt < _MAX_RETRIES:
+                    delay = _RETRY_BASE_DELAY * (2 ** (attempt - 1))
+                    logger.warning(
+                        f"Embedding isteği iptal edildi (deneme {attempt}/{_MAX_RETRIES}), "
+                        f"{delay:.0f}s sonra tekrar deneniyor..."
+                    )
+                    time.sleep(delay)
+                else:
+                    break
+        raise last_exc  # type: ignore[misc]
 
     # ── Chat ──────────────────────────────────────────────────────
     async def chat(self, system_prompt: str, user_message: str) -> str:
@@ -104,15 +128,29 @@ class FoundryClient:
         if self._chat_model is None:
             raise RuntimeError("Chat modeli henüz başlatılmadı.")
         from foundry_local_sdk.openai import ChatClientSettings
-        client = self._chat_model.get_chat_client()
-        client.settings = ChatClientSettings(temperature=TEMPERATURE, max_tokens=MAX_TOKENS)
-        response = client.complete_chat(
-            messages=[
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_message},
-            ],
-        )
-        return response.choices[0].message.content
+        messages = [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_message},
+        ]
+        last_exc: Exception | None = None
+        for attempt in range(1, _MAX_RETRIES + 1):
+            try:
+                client = self._chat_model.get_chat_client()
+                client.settings = ChatClientSettings(temperature=TEMPERATURE, max_tokens=MAX_TOKENS)
+                response = client.complete_chat(messages=messages)
+                return response.choices[0].message.content
+            except Exception as exc:
+                last_exc = exc
+                if "cancelled" in str(exc).lower() and attempt < _MAX_RETRIES:
+                    delay = _RETRY_BASE_DELAY * (2 ** (attempt - 1))
+                    logger.warning(
+                        f"Chat isteği iptal edildi (deneme {attempt}/{_MAX_RETRIES}), "
+                        f"{delay:.0f}s sonra tekrar deneniyor..."
+                    )
+                    time.sleep(delay)
+                else:
+                    break
+        raise last_exc  # type: ignore[misc]
 
     # ── Health ────────────────────────────────────────────────────
     def is_ready(self) -> bool:
