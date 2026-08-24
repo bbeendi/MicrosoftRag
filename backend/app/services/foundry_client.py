@@ -4,6 +4,7 @@ SDK v1.2.4 API'sine göre güncellenmiştir.
 """
 import asyncio
 import logging
+import re
 import time
 from typing import List
 
@@ -138,7 +139,8 @@ class FoundryClient:
                 client = self._chat_model.get_chat_client()
                 client.settings = ChatClientSettings(temperature=TEMPERATURE, max_tokens=MAX_TOKENS)
                 response = client.complete_chat(messages=messages)
-                return response.choices[0].message.content
+                raw = response.choices[0].message.content
+                return self._strip_think(raw)
             except Exception as exc:
                 last_exc = exc
                 if "cancelled" in str(exc).lower() and attempt < _MAX_RETRIES:
@@ -151,6 +153,14 @@ class FoundryClient:
                 else:
                     break
         raise last_exc  # type: ignore[misc]
+
+    # ── Yardımcı ──────────────────────────────────────────────────
+    @staticmethod
+    def _strip_think(text: str) -> str:
+        """Qwen3 gibi 'thinking' modellerin ürettiği <think>...</think>
+        bloklarını cevaptan temizle ve sonucu boşluksuz döndür."""
+        cleaned = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL)
+        return cleaned.strip()
 
     # ── Health ────────────────────────────────────────────────────
     def is_ready(self) -> bool:
